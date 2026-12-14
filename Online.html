@@ -1,0 +1,229 @@
+﻿
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>سیستم مدیریت بوت‌فروشی</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Tahoma,Arial;background:#f1f4f9;color:#222}
+header{background:#172554;color:white;padding:18px;text-align:center}
+.container{max-width:1000px;margin:20px auto;padding:15px}
+.card{background:white;padding:18px;border-radius:12px;margin-bottom:18px;box-shadow:0 3px 12px #0001}
+input,button{width:100%;padding:12px;margin:7px 0;border:1px solid #ccc;border-radius:8px;font-size:15px}
+button{background:#1d4ed8;color:white;border:0;cursor:pointer}
+button:hover{background:#1e40af}
+.logout{background:#dc2626}
+.search{border:2px solid #2563eb;font-size:17px}
+table{width:100%;border-collapse:collapse;background:white}
+th,td{padding:10px;border:1px solid #ddd;text-align:center}
+th{background:#dbeafe}
+.table-wrap{overflow-x:auto}
+.hidden{display:none}
+h2{color:#1e3a8a}
+#loginPage{max-width:400px;margin:70px auto}
+</style>
+</head>
+<body>
+
+<header>
+<h1>👟 سیستم مدیریت بوت‌فروشی</h1>
+<p>مدیریت محصولات و موجودی</p>
+</header>
+
+<!-- صفحه ورود -->
+<div class="container" id="loginPage">
+<div class="card">
+<h2>🔐 ورود به سیستم</h2>
+<form id="loginForm">
+<input id="username" placeholder="نام کاربری" required>
+<input id="password" type="password" placeholder="رمز عبور" required>
+<button type="submit">ورود به سیستم</button>
+</form>
+<p id="loginError" style="color:red"></p>
+<p style="color:#666;font-size:13px">نام کاربری: admin | رمز عبور: 1234</p>
+</div>
+</div>
+
+<!-- صفحه اصلی -->
+<div class="container hidden" id="mainPage">
+
+<div class="card">
+<h2>خوش آمدید!</h2>
+<button class="logout" onclick="logout()">خروج از حساب</button>
+</div>
+
+<!-- جستجوی محصولات -->
+<div class="card">
+<h2>🔍 جستجوی محصولات</h2>
+<input class="search" id="searchInput"
+placeholder="نام بوت، برند، کد، رنگ یا سایز را جستجو کنید..."
+oninput="showProducts()">
+</div>
+
+<!-- اضافه کردن محصول -->
+<div class="card">
+<h2>➕ اضافه کردن بوت جدید</h2>
+<form id="productForm">
+<input id="name" placeholder="نام بوت" required>
+<input id="brand" placeholder="برند بوت">
+<input id="code" placeholder="کد محصول" required>
+<input id="color" placeholder="رنگ بوت">
+<input id="size" placeholder="سایز بوت (مثلاً 40)">
+<input id="price" type="number" min="0" placeholder="قیمت فروش (افغانی)" required>
+<input id="quantity" type="number" min="0" placeholder="تعداد موجودی" required>
+<button type="submit">ثبت محصول</button>
+</form>
+</div>
+
+<!-- لیست محصولات -->
+<div class="card">
+<h2>📦 لیست محصولات</h2>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>نام بوت</th>
+<th>برند</th>
+<th>کد</th>
+<th>رنگ</th>
+<th>سایز</th>
+<th>قیمت</th>
+<th>موجودی</th>
+<th>عملیات</th>
+</tr>
+</thead>
+<tbody id="productList"></tbody>
+</table>
+</div>
+<p id="emptyMessage">هنوز محصولی ثبت نشده است.</p>
+</div>
+
+</div>
+
+<script>
+// اطلاعات ورود
+const USERNAME = "admin";
+const PASSWORD = "1234";
+
+// ورود به سیستم
+document.getElementById("loginForm").addEventListener("submit", function(e){
+ e.preventDefault();
+
+ let user = document.getElementById("username").value;
+ let pass = document.getElementById("password").value;
+
+ if(user === USERNAME && pass === PASSWORD){
+   sessionStorage.setItem("loggedIn","yes");
+   openSystem();
+ }else{
+   document.getElementById("loginError").textContent =
+   "نام کاربری یا رمز عبور اشتباه است!";
+ }
+});
+
+// نمایش صفحه اصلی
+function openSystem(){
+ document.getElementById("loginPage").classList.add("hidden");
+ document.getElementById("mainPage").classList.remove("hidden");
+ showProducts();
+}
+
+// خروج
+function logout(){
+ sessionStorage.removeItem("loggedIn");
+ document.getElementById("mainPage").classList.add("hidden");
+ document.getElementById("loginPage").classList.remove("hidden");
+ document.getElementById("password").value="";
+}
+
+// ذخیره محصولات
+let products = JSON.parse(localStorage.getItem("shoeProducts") || "[]");
+
+function saveProducts(){
+ localStorage.setItem("shoeProducts",JSON.stringify(products));
+}
+
+// ثبت محصول جدید
+document.getElementById("productForm").addEventListener("submit",function(e){
+ e.preventDefault();
+
+ let product = {
+  id:Date.now(),
+  name:document.getElementById("name").value.trim(),
+  brand:document.getElementById("brand").value.trim(),
+  code:document.getElementById("code").value.trim(),
+  color:document.getElementById("color").value.trim(),
+  size:document.getElementById("size").value.trim(),
+  price:Number(document.getElementById("price").value),
+  quantity:Number(document.getElementById("quantity").value)
+ };
+
+ if(products.some(p=>p.code.toLowerCase()===product.code.toLowerCase())){
+  alert("این کد محصول قبلاً ثبت شده است.");
+  return;
+ }
+
+ products.push(product);
+ saveProducts();
+ this.reset();
+ showProducts();
+ alert("محصول با موفقیت ثبت شد!");
+});
+
+// نمایش و جستجوی محصولات
+function showProducts(){
+ let list = document.getElementById("productList");
+ let search = document.getElementById("searchInput").value.toLowerCase().trim();
+
+ list.replaceChildren();
+
+ let filtered = products.filter(p =>
+  [p.name,p.brand,p.code,p.color,p.size]
+  .some(v=>String(v).toLowerCase().includes(search))
+ );
+
+ filtered.forEach(p=>{
+  let tr = document.createElement("tr");
+
+  [p.name,p.brand,p.code,p.color,p.size,
+   p.price+" افغانی",p.quantity].forEach(value=>{
+    let td=document.createElement("td");
+    td.textContent=value;
+    tr.appendChild(td);
+  });
+
+  let td=document.createElement("td");
+  let btn=document.createElement("button");
+  btn.textContent="حذف";
+  btn.style.background="#dc2626";
+  btn.onclick=()=>deleteProduct(p.id);
+  td.appendChild(btn);
+  tr.appendChild(td);
+
+  list.appendChild(tr);
+ });
+
+ document.getElementById("emptyMessage").style.display =
+ filtered.length ? "none" : "block";
+}
+
+// حذف محصول
+function deleteProduct(id){
+ if(confirm("آیا از حذف این محصول مطمئن هستید؟")){
+  products=products.filter(p=>p.id!==id);
+  saveProducts();
+  showProducts();
+ }
+}
+
+// بررسی ورود قبلی
+if(sessionStorage.getItem("loggedIn")==="yes"){
+ openSystem();
+}
+</script>
+
+</body>
+</html>
+
